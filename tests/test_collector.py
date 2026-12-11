@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 from telethon.tl.types import MessageEntityTextUrl
 
-from collector import IT_KEYWORDS, _as_raw_item, _message_links
+from collector import _as_raw_item, _message_links, is_it_post
 
 
 class CollectorTests(unittest.TestCase):
@@ -23,10 +23,13 @@ class CollectorTests(unittest.TestCase):
         )
 
     def test_it_filter_matches_technical_roles(self):
-        self.assertRegex("Ищем backend-разработчика", IT_KEYWORDS)
-        self.assertRegex("Вакансия: junior data analyst", IT_KEYWORDS)
+        self.assertTrue(is_it_post("Ищем backend-разработчика"))
+        self.assertTrue(is_it_post("Вакансия: junior data analyst"))
+        self.assertTrue(is_it_post("💻 Разработчик 1С"))
 
     def test_it_filter_skips_unrelated_roles(self):
+        self.assertFalse(is_it_post("🎨 Дизайнер карточек товара"))
+        self.assertFalse(is_it_post("Менеджер по продажам\nРабота в IT-компании"))
         self.assertIsNone(_as_raw_item(self.make_message("Менеджер по продажам"), "now"))
 
     def test_raw_item_uses_shared_contract(self):

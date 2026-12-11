@@ -25,17 +25,18 @@ STATE_FILE = Path(os.getenv("TELEGRAM_STATE_FILE", "telegram_state.json"))
 OUTPUT_FILE = Path(os.getenv("TELEGRAM_OUTPUT", "telegram_raw.jsonl"))
 BATCH_SIZE = int(os.getenv("TELEGRAM_BATCH_SIZE", "200"))
 
-# Conservative first-pass filter: keep likely IT/software/data/technical roles.
-# Tune the list for the project; the original post is always preserved verbatim.
+# Match the post heading, not the whole body. Long vacancy descriptions often
+# mention "IT" or software incidentally and would otherwise create false hits.
 IT_KEYWORDS = re.compile(
-    r"\b(?:it|информационн\w+ технолог\w*|программ\w*|разработ\w*|"
-    r"backend|back-end|frontend|front-end|full[ -]?stack|devops|sre|"
-    r"qa|тестировщ\w*|data\s*(?:analyst|engineer|scientist)|"
-    r"аналитик\w* данных|дата[- ]?аналитик|дата[- ]?сайентист|"
-    r"машинн\w+ обучен\w*|machine learning|ml engineer|искусственн\w+ интеллект\w*|"
-    r"кибербезопасност\w*|системн\w+ администратор\w*|сетев\w+ инженер\w*|"
-    r"разработчик|developer|software engineer|инженер-программист|"
-    r"дизайнер интерфейс\w*|ux/ui|\bui/ux\b|product designer)\b",
+    r"(?:программист\w*|разработчик\w*|developer|software engineer|"
+    r"инженер-программист|backend|back-end|frontend|front-end|"
+    r"full[ -]?stack|devops|sre|qa(?: engineer)?|тестировщик\w*|"
+    r"data\s*(?:analyst|engineer|scientist)|аналитик\w* данных|"
+    r"дата[- ]?аналитик|дата[- ]?сайентист|machine learning|ml engineer|"
+    r"машинн\w+ обучен\w*|кибербезопасност\w*|security engineer|"
+    r"системн\w+ администратор\w*|сетев\w+ инженер\w*|"
+    r"администратор баз данных|database administrator|"
+    r"дизайнер интерфейс\w*|ux/ui|ui/ux|ux designer|ui designer|product designer)",
     re.IGNORECASE,
 )
 URL_RE = re.compile(r"https?://[^\s<>]+", re.IGNORECASE)
@@ -50,6 +51,12 @@ class RawItem:
     fetched_at: str
     published_at: str | None
     payload: dict[str, Any]
+
+
+def is_it_post(text: str) -> bool:
+    """Use the first non-empty line as the post heading for IT classification."""
+    title = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    return bool(IT_KEYWORDS.search(title))
 
 
 def _message_links(message: Any) -> list[str]:
@@ -80,7 +87,7 @@ def _iso_utc(value: datetime | None) -> str | None:
 
 def _as_raw_item(message: Any, fetched_at: str) -> RawItem | None:
     text = (message.message or "").strip()
-    if not text or not IT_KEYWORDS.search(text):
+    if not text or not is_it_post(text):
         return None
 
     channel_name = getattr(message.chat, "username", None) or CHANNEL

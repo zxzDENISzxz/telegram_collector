@@ -6,6 +6,7 @@
 telegram_state.json
 telegram_output.jsonl
 telegram_raw.jsonl
+telegram_raw_initial.jsonl
 .venv/
 __pycache__/
 *.py[cod]
