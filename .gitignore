@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+telegram_state.json
+telegram_output.jsonl
+telegram_raw.jsonl
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
