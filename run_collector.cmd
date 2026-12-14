@@ -7,6 +7,6 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" "collector.py"
+".venv\Scripts\python.exe" "scheduler.py"
 echo.
 pause
